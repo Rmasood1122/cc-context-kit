@@ -92,6 +92,7 @@ python scripts\measure.py snapshot after
 python scripts\measure.py compare before after     # markdown table, paste into the write-up
 ```
 The SessionEnd hook keeps appending to `~\.claude\context-kit\usage.jsonl`, so the trend line is free.
+Worked example with real numbers: [BEFORE-AFTER.md](BEFORE-AFTER.md) (54 entries / 5.1k tokens → 2 / 82).
 
 ## Caveats you should know
 - An open Claude Code issue reports `disable-model-invocation` being **ignored for plugin skills** on
