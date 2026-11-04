@@ -22,6 +22,15 @@ cc-context-kit/
   tests/                      pytest (9 tests, unit + end-to-end)
 ```
 
+## One command for all five steps
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-steps.ps1 -Repos "$HOME\code"     # or: bash run-steps.sh --repos ~/code
+```
+It runs setup, takes the `before` snapshot, asks you for the three in-app numbers, checks out the
+`tier-manual-only` branches in your two plugin repos (and runs `claude plugin eval .` unless `-SkipEval`),
+shows the vault plan and asks before applying, then writes `before-after.md`. Each step is also
+runnable alone, below.
+
 ## The five steps
 
 ### 1. Baseline (tonight)
@@ -45,7 +54,11 @@ that profile's plugins (`claude plugin install name@marketplace`). For your thre
 user scope; a plugin installed at user scope cannot be masked from a project file.
 
 ### 3. Tier your plugins
-Already done for the three public repos — see `tiering/*.md`. Apply on a branch:
+Already done and pushed as branch `tier-manual-only` on both repos (PR text in `tiering/PR-*.md`):
+- https://github.com/Rmasood1122/eval-conductor/pull/new/tier-manual-only
+- https://github.com/Rmasood1122/commitproof/pull/new/tier-manual-only
+
+To apply by hand instead:
 ```powershell
 cd path\to\eval-conductor
 git checkout -b tier-manual-only
