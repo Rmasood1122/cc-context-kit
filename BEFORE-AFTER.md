@@ -85,7 +85,10 @@ authoritative._
 - `tier-manual-only` branches on eval-conductor and commitproof: not merged. Merging them makes
   `eval-prove`, `eval-seal`, `eval-import`, `eval-baseline`, `conductor` (and `receipt*`) manual-only,
   so even where eval-conductor is enabled it costs ~half.
-- claude.ai-side plugins and connectors: separate system, separate budget, not measured by this kit.
+- **claude.ai plugins are not a separate system.** They sync into `~\.claude\plugins\synced\` and load
+  in Claude Code too; two of their SessionStart hooks error on every Windows startup. The first kit
+  version did not scan that folder, so the "after" above under-counts. Fixed (`name@synced` entries);
+  re-measure pending.
 
 ## Reproduce
 

@@ -19,7 +19,7 @@ cc-context-kit/
   profiles/                   core · evals · fde · gtm · build settings + PLAN.md
   project-templates/          .claude/settings.json, .mcp.json, CLAUDE.md snippet for your repos
   tiering/                    plans + git patches for eval-conductor, commitproof, proof-gate
-  tests/                      pytest (10 tests, unit + end-to-end)
+  tests/                      pytest (11 tests, unit + end-to-end)
 ```
 
 ## One command for all five steps
@@ -102,6 +102,9 @@ Worked example with real numbers: [BEFORE-AFTER.md](BEFORE-AFTER.md) (54 entries
   means installing a plugin in `evals` doesn't put it in `build`.
 - `.agents/skills` (from `npx skills add`) is reported as "possibly loaded", not counted — whether
   Claude Code reads it depends on version and location.
+- Plugins you enable on claude.ai are **synced into Claude Code** (`~\.claude\plugins\synced\`) and load
+  there too: skills, hooks and MCP servers. `measure.py` counts them as `name@synced`; turn one off with
+  `claude plugin disable name@synced`, or disable it on claude.ai so it stops syncing.
 - Token numbers are estimates (chars/4 + overhead). `/context` wins.
 
 ## Tests

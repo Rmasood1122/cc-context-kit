@@ -278,6 +278,37 @@ def _installed_plugins(cfg: Path, project: Optional[Path]) -> List[Tuple[str, Pa
     return out
 
 
+def _synced_plugins(cfg: Path) -> List[Tuple[str, Path, str]]:
+    """Plugins synced from claude.ai: plugins/synced/<org>_<user>/<plugin-id>/.
+
+    They are not recorded in installed_plugins.json but load exactly like an
+    installed plugin (skills, commands, hooks, MCP servers), so they count.
+    Key is <name>@synced (the id Claude Code's own CLI uses), name taken from
+    the plugin manifest when present, else the directory name.
+    """
+    root = cfg / "plugins" / "synced"
+    out: List[Tuple[str, Path, str]] = []
+    if not root.is_dir():
+        return out
+    for acct in sorted(root.iterdir()):
+        if not acct.is_dir():
+            continue
+        for pdir in sorted(acct.iterdir()):
+            if not pdir.is_dir():
+                continue
+            name = pdir.name
+            for mf in (pdir / ".claude-plugin" / "plugin.json", pdir / "plugin.json"):
+                try:
+                    n = json.loads(mf.read_text(encoding="utf-8")).get("name")
+                except (OSError, ValueError, AttributeError):
+                    continue
+                if n:
+                    name = str(n)
+                    break
+            out.append((f"{name}@synced", pdir, "synced"))
+    return out
+
+
 def discover(cfg: Optional[Path] = None, project: Optional[Path] = None, include_agents_dir: bool = True) -> List[SkillEntry]:
     cfg = cfg or config_dir()
     entries: List[SkillEntry] = []
@@ -289,7 +320,9 @@ def discover(cfg: Optional[Path] = None, project: Optional[Path] = None, include
     if include_agents_dir:
         entries += _scan_tree(Path.home() / ".agents", "agents")
     enabled = _enabled_plugins(cfg, project)
-    for key, ipath, scope in _installed_plugins(cfg, project):
+    installed = _installed_plugins(cfg, project)
+    seen_paths = {str(p) for _, p, _ in installed}
+    for key, ipath, scope in installed + [t for t in _synced_plugins(cfg) if str(t[1]) not in seen_paths]:
         is_on = enabled.get(key, True)  # installed-but-unlisted defaults to on
         entries += _scan_tree(ipath, "plugin", plugin=key, enabled=is_on)
     return entries

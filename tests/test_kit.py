@@ -181,3 +181,19 @@ def test_ps1_scripts_parse_under_windows_powershell():
         assert all(b < 0x80 for b in body), f"{ps1.name}: non-ASCII byte would be misread by PowerShell 5.1"
         # the exact failure mode: decode as cp1252 and look for smart quotes the parser treats as delimiters
         assert not set("‘’“”") & set(body.decode("cp1252")), f"{ps1.name}: smart quote"
+
+
+# ---------------------------------------------------------------- synced (claude.ai) plugins
+def test_synced_plugins_are_discovered_and_honour_disable(tmp_path):
+    cfg = make_cfg(tmp_path)
+    syn = cfg / "plugins" / "synced" / "org_user" / "3268d6cd-uuid"
+    (syn / ".claude-plugin").mkdir(parents=True)
+    (syn / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "aws-startup-advisor"}), encoding="utf-8")
+    (syn / "skills" / "gcp-to-aws").mkdir(parents=True)
+    (syn / "skills" / "gcp-to-aws" / "SKILL.md").write_text("---\nname: gcp-to-aws\ndescription: migrate\n---\n", encoding="utf-8")
+    ents = [e for e in kitlib.discover(cfg, include_agents_dir=False) if e.plugin.endswith("@synced")]
+    assert [e.name for e in ents] == ["gcp-to-aws"] and ents[0].plugin == "aws-startup-advisor@synced" and ents[0].enabled
+    # `claude plugin disable aws-startup-advisor@synced` writes enabledPlugins[name@synced]=false
+    (cfg / "settings.json").write_text(json.dumps({"enabledPlugins": {"pl@mk": True, "off@mk": False, "aws-startup-advisor@synced": False}}), encoding="utf-8")
+    ents = [e for e in kitlib.discover(cfg, include_agents_dir=False) if e.plugin.endswith("@synced")]
+    assert ents and not ents[0].enabled
