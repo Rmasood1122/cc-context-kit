@@ -50,8 +50,11 @@ cc evals                                                   # first run per profi
 `profiles/PLAN.md` says which plugins/MCP go in which profile. Inside each profile, install only
 that profile's plugins (`claude plugin install name@marketplace`). For your three repos, copy
 `project-templates/.claude/settings.json` and `.mcp.json` into `eval-harness/`, `proof-gate/`,
-`commitproof/` and edit the plugin keys to match `claude plugin list`. Project scope beats
-user scope; a plugin installed at user scope cannot be masked from a project file.
+`commitproof/` and edit the plugin keys to match `claude plugin list`. Project and local scope
+override user scope: `claude plugin disable NAME@MARKET` at user scope, then `claude plugin enable
+NAME@MARKET --scope project` inside each repo that needs it writes an override into that repo's
+`.claude/settings.json` (per the current plugin CLI reference). Branch checkouts in a plugin's source
+clone do not change the installed copy; run `claude plugin update NAME@MARKET` after merging.
 
 ### 3. Tier your plugins
 Already done and pushed as branch `tier-manual-only` on both repos (PR text in `tiering/PR-*.md`):
