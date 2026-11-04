@@ -105,6 +105,8 @@ Worked example with real numbers: [BEFORE-AFTER.md](BEFORE-AFTER.md) (54 entries
 - Plugins you enable on claude.ai are **synced into Claude Code** (`~\.claude\plugins\synced\`) and load
   there too: skills, hooks and MCP servers. `measure.py` counts them as `name@synced`; turn one off with
   `claude plugin disable name@synced`, or disable it on claude.ai so it stops syncing.
+- The budget is 1% of the context window and defaults to a 200k window (2k). On a 1M-window model pass
+  `--context 1000000` or set `CC_CONTEXT_WINDOW`; `/context` shows Skills pinned at 1.0% when the cap binds.
 - Token numbers are estimates (chars/4 + overhead). `/context` wins.
 
 ## Tests

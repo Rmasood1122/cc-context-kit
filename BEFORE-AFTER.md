@@ -61,9 +61,35 @@ claude plugin enable eval-conductor@eval-conductor-marketplace --scope project
 | est. listing tokens | 5,143 | 82 | −5,061 (−98%) |
 | overflow factor | 2.57 | 0.04 | −2.53 |
 
-Ground truth from inside Claude Code (`/context`, default profile): _pending — before/after to be
-recorded; the table above is the kit's estimate (chars/4 + per-entry overhead), `/context` is
-authoritative._
+The table above is the kit's estimate of the **installed-only** view. It was wrong — see the next section.
+
+## Ground truth: `/context`, before the claude.ai purge (Nov 4, 04:47)
+
+Model Opus 5.5, 1M-token window. Fixed overhead before the first message: **58.1k tokens** (5.8%).
+
+| category | size | tokens |
+|---|---:|---:|
+| Skills | 364 skills | 9.9k (1.0% of window) |
+| MCP tools (names only, deferred) | 912 tools | 8.3k |
+| MCP server instructions | — | 9.0k |
+| Custom agents | 30 agents | 4.3k |
+| System tools | — | 21.1k |
+| System prompt | — | 4.4k |
+| Memory files | 1 | 1.1k |
+
+What it says:
+- 364 skills, not 54. The other ~310 are the 35 plugins synced from claude.ai plus Anthropic's built-ins.
+  The "2 entries / 82 tokens" after-state counted the installed-only view and missed all of it.
+- Skills sit at exactly 1.0% of the window: ~27 tokens per description. A normal description is 40–60.
+  The cap is binding, so descriptions are being shortened — the silent-failure mode this kit exists for.
+- Plugin + connector overhead per message, before the user types: skills 9.9k + MCP names 8.3k +
+  server instructions 9.0k + agents 4.3k = **31.5k tokens**. Prompt caching makes it cheap, not free,
+  and none of it is read by the model with any care.
+- Budget caveat: the kit's default budget assumes a 200k window (2.0k). On a 1M window the cap is ~10k,
+  so pass `--context 1000000` (or set `CC_CONTEXT_WINDOW`); the overflow factors in the first table are
+  against 2k and overstate overflow for this model.
+
+After the purge (35 synced plugins off, unused connectors disconnected): _pending — same `/context`._
 
 ## What did not work, and what was wrong
 
@@ -86,9 +112,10 @@ authoritative._
   `eval-prove`, `eval-seal`, `eval-import`, `eval-baseline`, `conductor` (and `receipt*`) manual-only,
   so even where eval-conductor is enabled it costs ~half.
 - **claude.ai plugins are not a separate system.** They sync into `~\.claude\plugins\synced\` and load
-  in Claude Code too; two of their SessionStart hooks error on every Windows startup. The first kit
-  version did not scan that folder, so the "after" above under-counts. Fixed (`name@synced` entries);
-  re-measure pending.
+  in Claude Code too: 35 of 36 loaded, two SessionStart hooks erroring on every Windows startup, three
+  MCP servers (one unpinned `uvx …@latest`) started on the laptop by one of them. `claude mcp list`:
+  79 servers configured, 56 dead (41 never authenticated, 13 empty, 2 failed). The first kit version did
+  not scan the synced folder; fixed (`name@synced` entries).
 
 ## Reproduce
 
