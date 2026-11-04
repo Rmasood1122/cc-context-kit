@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   cc-context-kit setup for Windows PowerShell.
   Creates the five Claude Code profiles under ~\.claude-profiles, installs the router

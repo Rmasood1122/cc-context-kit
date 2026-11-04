@@ -19,7 +19,7 @@ cc-context-kit/
   profiles/                   core · evals · fde · gtm · build settings + PLAN.md
   project-templates/          .claude/settings.json, .mcp.json, CLAUDE.md snippet for your repos
   tiering/                    plans + git patches for eval-conductor, commitproof, proof-gate
-  tests/                      pytest (9 tests, unit + end-to-end)
+  tests/                      pytest (10 tests, unit + end-to-end)
 ```
 
 ## One command for all five steps

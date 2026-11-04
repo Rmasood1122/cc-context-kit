@@ -167,3 +167,17 @@ def test_hooks_and_measure_cli(tmp_path, monkeypatch):
     assert r.returncode == 0 and (cfg / "context-kit" / "snapshot-t0.json").exists()
     r = subprocess.run([sys.executable, str(KIT / "scripts" / "measure.py"), "--config", str(cfg), "compare", "t0", "t0"], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and "| in model listing |" in r.stdout
+
+
+# ---------------------------------------------------------------- windows powershell 5.1 encoding
+def test_ps1_scripts_parse_under_windows_powershell():
+    """Windows PowerShell 5.1 reads a BOM-less .ps1 as ANSI (cp1252). A UTF-8 em-dash then decodes
+    to 'â€”', and U+201D is a quote delimiter to the parser -> the whole script fails to parse.
+    Guard: every .ps1 carries a UTF-8 BOM and is ASCII-only after it."""
+    for ps1 in KIT.rglob("*.ps1"):
+        raw = ps1.read_bytes()
+        assert raw.startswith(b"\xef\xbb\xbf"), f"{ps1.name}: missing UTF-8 BOM"
+        body = raw[3:]
+        assert all(b < 0x80 for b in body), f"{ps1.name}: non-ASCII byte would be misread by PowerShell 5.1"
+        # the exact failure mode: decode as cp1252 and look for smart quotes the parser treats as delimiters
+        assert not set("‘’“”") & set(body.decode("cp1252")), f"{ps1.name}: smart quote"
