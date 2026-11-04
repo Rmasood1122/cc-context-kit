@@ -1,0 +1,21 @@
+{
+  "_comment": "Merged into each profile's settings.json by setup.ps1 / setup.sh, which replaces __KIT__ with the absolute kit path. The `python` launcher must be Python 3.8+ on PATH (use `py -3` on Windows if `python` opens the Store).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "python \"__KIT__/scripts/hooks/session_start.py\"", "timeout": 20 }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "python \"__KIT__/scripts/hooks/session_end.py\"", "timeout": 20 }
+        ]
+      }
+    ]
+  }
+}

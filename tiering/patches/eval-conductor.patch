@@ -1,0 +1,50 @@
+--- a/commands/conductor.md
++++ b/commands/conductor.md
+@@ -1,6 +1,7 @@
+ ---
+ description: Is this step really done? Run a project on the 27-step evidence ledger, where a step closes only on a real, green CI run and placeholder proof or skipped steps are refused
+ argument-hint: "init --project NAME --archetype A1..A5 | status | next | guide | check --evidence URL | defer N --trigger ... | na N --justify ... | reopen N | audit"
++disable-model-invocation: true
+ ---
+ 
+ Operate the conductor — the 27-step eval build method as an enforcing CLI.
+--- a/commands/eval-baseline.md
++++ b/commands/eval-baseline.md
+@@ -1,6 +1,7 @@
+ ---
+ description: Evals flaky, or a real regression? Run your eval several times and measure each metric's noise band, so the gate blocks real drops and lets ordinary noise through
+ argument-hint: "--cmd \"<eval command>\" [--runs 3] | --from \"evals/runs/*.json\""
++disable-model-invocation: true
+ ---
+ 
+ Build the baseline the gate compares against:
+--- a/commands/eval-import.md
++++ b/commands/eval-import.md
+@@ -1,6 +1,7 @@
+ ---
+ description: Already have eval scores? Turn JUnit XML, `claude plugin eval` results, promptfoo output or a JSON of numbers into a candidate the gate can judge
+ argument-hint: "junit <report.xml> | plugin-eval <evals/results/ or aggregate-result.json> | promptfoo <out.json> | scores <file.json> [--out PATH]"
++disable-model-invocation: true
+ ---
+ 
+ Turn existing eval output into a gateable candidate:
+--- a/commands/eval-prove.md
++++ b/commands/eval-prove.md
+@@ -1,6 +1,7 @@
+ ---
+ description: Need proof your tests pass? Zero setup, one command — runs your existing tests, signs a tamper-evident receipt, prints a PR badge, and blocks later regressions
+ argument-hint: "[--junit report.xml] [--run \"CMD\"] [--min-pass-rate 0.95]"
++disable-model-invocation: true
+ ---
+ 
+ Turn the user's existing tests into a shareable proof, zero config:
+--- a/commands/eval-seal.md
++++ b/commands/eval-seal.md
+@@ -1,6 +1,7 @@
+ ---
+ description: Can you prove the bar was not moved after the results came in? Seal thresholds and noise bands before the run, so the decision proves it was judged against a bar fixed in advance
+ argument-hint: "[--registry PATH] [--seals-dir DIR] [--note TEXT] [--no-bands]"
++disable-model-invocation: true
+ ---
+ 
+ Seal the current eval bar in the user's repository, as a pre-registration:

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledPlugins": {
+    "eval-conductor@eval-conductor": true,
+    "proof-gate@proof-gate": true,
+    "commitproof@commitproof": true
+  },
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["github"],
+  "mcpToolSearch": "auto:5"
+}

@@ -1,0 +1,93 @@
+# cc-context-kit
+
+Keep Claude Code's always-loaded context small: **measure → profiles → tier → vault/router → enforce**.
+Stdlib Python 3.8+, Windows/macOS/Linux, no network, nothing phones home.
+
+Why: every skill's *description* loads at session start and the listing gets ~1% of the context
+window. Past that, Claude Code drops or shortens descriptions and skills stop triggering silently.
+A skill with `disable-model-invocation: true` is left out of the listing entirely (zero cost until you
+run `/name`). MCP tool schemas are already deferred by tool search; their *names* still cost ~15 tokens each.
+
+```
+cc-context-kit/
+  setup.ps1 / setup.sh        create profiles, install router, wire hooks, define `cc`
+  scripts/measure.py          estimate listing cost; snapshot/compare before→after
+  scripts/vault.py            usage-based stale detection; move to vault; index.md generator
+  scripts/tier.py             four-bucket tiering; applies disable-model-invocation (or writes a patch)
+  scripts/hooks/              SessionStart (1 line) + SessionEnd (silent log)
+  router/SKILL.md             the one always-on skill that loads vaulted skills on demand
+  profiles/                   core · evals · fde · gtm · build settings + PLAN.md
+  project-templates/          .claude/settings.json, .mcp.json, CLAUDE.md snippet for your repos
+  tiering/                    plans + git patches for eval-conductor, commitproof, proof-gate
+  tests/                      pytest (9 tests, unit + end-to-end)
+```
+
+## The five steps
+
+### 1. Baseline (tonight)
+```powershell
+python scripts\measure.py snapshot before          # on your DEFAULT ~\.claude
+```
+Then in a Claude Code session: `/context`, `/doctor`, `/skill-doctor`. Write the numbers into the
+`"manual"` block of `~\.claude\context-kit\snapshot-before.json`. Those three are the ground truth;
+the script's estimate is what makes the comparison reproducible.
+
+### 2. Profiles + project scope
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1      # or: bash setup.sh
+. $PROFILE                                                 # reload shell
+cc evals                                                   # first run per profile: /login once
+```
+`profiles/PLAN.md` says which plugins/MCP go in which profile. Inside each profile, install only
+that profile's plugins (`claude plugin install name@marketplace`). For your three repos, copy
+`project-templates/.claude/settings.json` and `.mcp.json` into `eval-harness/`, `proof-gate/`,
+`commitproof/` and edit the plugin keys to match `claude plugin list`. Project scope beats
+user scope; a plugin installed at user scope cannot be masked from a project file.
+
+### 3. Tier your plugins
+Already done for the three public repos — see `tiering/*.md`. Apply on a branch:
+```powershell
+cd path\to\eval-conductor
+git checkout -b tier-manual-only
+git apply path\to\cc-context-kit\tiering\patches\eval-conductor.patch
+claude plugin eval .       # installs-gate must still pass: eval-init stays model-invocable
+```
+Same for `commitproof.patch`. proof-gate needs no change. For any other plugin or skills dir:
+`python scripts\tier.py plan <root>` then `apply`.
+
+Buckets: **always-on** (knowledge "Use when…" skills) · **auto** (read-only commands) ·
+**manual-only** (`disable-model-invocation: true`: init, seal, prove, baseline, import, conductor,
+receipt, receipt-init, receipt-report) · **fork** (`context: fork`, suggested only).
+
+### 4. Router + vault
+`setup` installs the `router` skill into every profile and creates `~\.claude\skill-vault\`.
+```powershell
+python scripts\vault.py usage              # last-used date per skill, from your transcripts
+python scripts\vault.py plan --days 14     # what would move and what it saves
+python scripts\vault.py apply --days 14    # moves user skills/commands; regenerates index.md
+```
+Plugin skills can't be moved: `plan` names the plugin and tells you to disable or project-scope it;
+`--extract-plugins` copies the stale skill folders into the vault so the router can still load them
+after you disable the plugin. `vault.py restore NAME` brings one back.
+
+### 5. Re-measure, publish
+```powershell
+python scripts\measure.py snapshot after
+python scripts\measure.py compare before after     # markdown table, paste into the write-up
+```
+The SessionEnd hook keeps appending to `~\.claude\context-kit\usage.jsonl`, so the trend line is free.
+
+## Caveats you should know
+- An open Claude Code issue reports `disable-model-invocation` being **ignored for plugin skills** on
+  some versions. After applying patches, confirm with `/context`; if the entries still show, the
+  fallback is project scope for that plugin.
+- Each profile is a separate login and a separate plugin store. That's the point (isolation), but it
+  means installing a plugin in `evals` doesn't put it in `build`.
+- `.agents/skills` (from `npx skills add`) is reported as "possibly loaded", not counted — whether
+  Claude Code reads it depends on version and location.
+- Token numbers are estimates (chars/4 + overhead). `/context` wins.
+
+## Tests
+```
+python -m pytest -q tests
+```
