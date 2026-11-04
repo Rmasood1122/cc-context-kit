@@ -14,12 +14,13 @@ cc-context-kit/
   scripts/measure.py          estimate listing cost; snapshot/compare before→after
   scripts/vault.py            usage-based stale detection; move to vault; index.md generator
   scripts/tier.py             four-bucket tiering; applies disable-model-invocation (or writes a patch)
+  scripts/prune.py            disable every plugin except --keep, via the claude CLI; records + rollback
   scripts/hooks/              SessionStart (1 line) + SessionEnd (silent log)
   router/SKILL.md             the one always-on skill that loads vaulted skills on demand
   profiles/                   core · evals · fde · gtm · build settings + PLAN.md
   project-templates/          .claude/settings.json, .mcp.json, CLAUDE.md snippet for your repos
   tiering/                    plans + git patches for eval-conductor, commitproof, proof-gate
-  tests/                      pytest (11 tests, unit + end-to-end)
+  tests/                      pytest (14 tests, unit + end-to-end)
 ```
 
 ## One command for all five steps
@@ -93,6 +94,19 @@ python scripts\measure.py compare before after     # markdown table, paste into 
 ```
 The SessionEnd hook keeps appending to `~\.claude\context-kit\usage.jsonl`, so the trend line is free.
 Worked example with real numbers: [BEFORE-AFTER.md](BEFORE-AFTER.md) (54 entries / 5.1k tokens → 2 / 82).
+
+### 6. Prune — everything off except what you name, reversibly
+```powershell
+python scripts\prune.py plan  --keep hubspot-sales,proof-gate,security-guidance
+python scripts\prune.py apply --keep hubspot-sales,proof-gate,security-guidance
+python scripts\prune.py rollback                                  # undo the last apply
+```
+`plan` reads `claude plugin list --json` (installed at any scope plus `name@synced` plugins from claude.ai),
+prints what would be disabled with the listing tokens each one costs, and changes nothing. `apply` runs
+`claude plugin disable` per id, records the ids in `~\.claude\context-kit\prune-<ts>.json`, re-lists to
+verify, and refuses an empty keep list. Nothing is uninstalled; `rollback` re-enables the recorded set.
+Keep entries are bare names (any marketplace) or full ids. Connectors synced from claude.ai are not
+plugins and stay until you disconnect them there.
 
 ## Caveats you should know
 - An open Claude Code issue reports `disable-model-invocation` being **ignored for plugin skills** on
