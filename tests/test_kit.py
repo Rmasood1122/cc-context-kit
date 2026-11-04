@@ -197,3 +197,27 @@ def test_synced_plugins_are_discovered_and_honour_disable(tmp_path):
     (cfg / "settings.json").write_text(json.dumps({"enabledPlugins": {"pl@mk": True, "off@mk": False, "aws-startup-advisor@synced": False}}), encoding="utf-8")
     ents = [e for e in kitlib.discover(cfg, include_agents_dir=False) if e.plugin.endswith("@synced")]
     assert ents and not ents[0].enabled
+
+
+def test_synced_plugins_count_only_the_newest_generation(tmp_path):
+    """claude.ai re-syncs a plugin into <id>~g2, <id>~g3 and can leave the old folder behind.
+    Only the newest generation loads (/context shows one copy), so only it is counted."""
+    cfg = make_cfg(tmp_path)
+    acct = cfg / "plugins" / "synced" / "org_user"
+
+    def gen(dirname, skills):
+        d = acct / dirname
+        (d / ".claude-plugin").mkdir(parents=True)
+        (d / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "zizi"}), encoding="utf-8")
+        for s in skills:
+            (d / "skills" / s).mkdir(parents=True)
+            (d / "skills" / s / "SKILL.md").write_text(f"---\nname: {s}\ndescription: d\n---\n", encoding="utf-8")
+
+    gen("1192-uuid", ["old"])
+    gen("1192-uuid~g2", ["old", "mid"])
+    gen("1192-uuid~g3", ["old", "mid", "new"])
+    (acct / ".staging" / "skills" / "tmp").mkdir(parents=True)
+    (acct / ".staging" / "skills" / "tmp" / "SKILL.md").write_text("---\nname: tmp\ndescription: d\n---\n", encoding="utf-8")
+    ents = [e for e in kitlib.discover(cfg, include_agents_dir=False) if e.plugin.endswith("@synced")]
+    assert sorted(e.name for e in ents) == ["mid", "new", "old"]
+    assert all(e.plugin == "zizi@synced" and "~g3" in e.path for e in ents)

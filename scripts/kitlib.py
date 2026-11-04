@@ -285,6 +285,10 @@ def _synced_plugins(cfg: Path) -> List[Tuple[str, Path, str]]:
     installed plugin (skills, commands, hooks, MCP servers), so they count.
     Key is <name>@synced (the id Claude Code's own CLI uses), name taken from
     the plugin manifest when present, else the directory name.
+
+    A re-sync writes <id>~g2, <id>~g3 ... and can leave older generations on
+    disk; only the newest one loads, so only it is returned. Dot-dirs
+    (.staging) are in-flight downloads and are skipped.
     """
     root = cfg / "plugins" / "synced"
     out: List[Tuple[str, Path, str]] = []
@@ -293,9 +297,15 @@ def _synced_plugins(cfg: Path) -> List[Tuple[str, Path, str]]:
     for acct in sorted(root.iterdir()):
         if not acct.is_dir():
             continue
-        for pdir in sorted(acct.iterdir()):
-            if not pdir.is_dir():
+        newest: Dict[str, Tuple[int, Path]] = {}
+        for pdir in acct.iterdir():
+            if not pdir.is_dir() or pdir.name.startswith("."):
                 continue
+            base, sep, g = pdir.name.partition("~g")
+            gen = int(g) if sep and g.isdigit() else 1
+            if base not in newest or gen > newest[base][0]:
+                newest[base] = (gen, pdir)
+        for _, pdir in sorted(newest.values(), key=lambda t: t[1].name):
             name = pdir.name
             for mf in (pdir / ".claude-plugin" / "plugin.json", pdir / "plugin.json"):
                 try:
